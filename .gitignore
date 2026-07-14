@@ -16,3 +16,7 @@ llama/build
 llama/vendor
 /ollama
 integration/testdata/models/
+
+# Local build artifacts (per AGENTS.md: artefacts go to workdir, not /tmp)
+.build/
+tmp/
