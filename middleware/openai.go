@@ -19,7 +19,9 @@ import (
 )
 
 // maxDecompressedBodySize limits the size of a decompressed request body
-const maxDecompressedBodySize = 20 << 20
+// PATCH 2026-07-13: raised from 20MB to 64MB to support long /v1/messages
+// sessions. See server/cloud_proxy.go for context.
+const maxDecompressedBodySize = 64 << 20
 
 type BaseWriter struct {
 	gin.ResponseWriter

@@ -32,7 +32,10 @@ const (
 	cloudProxyClientVersionHeader = "X-Ollama-Client-Version"
 
 	// maxDecompressedBodySize limits the size of a decompressed request body
-	maxDecompressedBodySize = 20 << 20
+	// PATCH 2026-07-13: raised from 20MB to 64MB to support long /v1/messages
+	// sessions (e.g. b574cc90 hit the 20MB decompressed limit around 16-17MB
+	// compressed on the wire, causing "failed to read request body" 400s).
+	maxDecompressedBodySize = 64 << 20
 )
 
 var (
@@ -129,6 +132,21 @@ func cloudPassthroughMiddleware(disabledOperation string) gin.HandlerFunc {
 				return
 			}
 		}
+
+		// PATCH 2026-07-13: server-side safeguard for the cloud passthrough.
+		// The local model path truncates oversized prompts via
+		// truncateNativeChatMessages (routes.go:3059), but cloud-passthrough
+		// forwards the body verbatim — so a 22 MB body of 85 base64 images
+		// trips the 16 MB ooni/oohttp limit and Ollama-Cloud returns
+		// "400 failed to read request body". Apply a JSON-direct
+		// truncation before forwarding. Safe to call for any body: it's a
+		// no-op when the model isn't in the limit table or the body fits.
+		//
+		// The truncation function emits its own per-request summary
+		// ("cloud passthrough body stats") with all the relevant
+		// fields — see truncateForCloudModel. We don't log here to
+		// avoid double-counting.
+		normalizedBody = truncateForCloudModel(normalizedBody, model)
 
 		proxyCloudRequest(c, normalizedBody, disabledOperation)
 		c.Abort()
