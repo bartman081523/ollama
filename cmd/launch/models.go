@@ -66,6 +66,7 @@ var extraCloudModelLimits = map[string]cloudModelLimit{
 	"kimi-k2.5":           {Context: 262_144, Output: 262_144},
 	"kimi-k2.6":           {Context: 262_144, Output: 262_144},
 	"kimi-k2-thinking":    {Context: 262_144, Output: 262_144},
+	"minimax-m3":          {Context: 524_288, Output: 131_072},
 	"nemotron-3-nano:30b": {Context: 1_048_576, Output: 131_072},
 	"qwen3-coder:480b":    {Context: 262_144, Output: 65_536},
 	"qwen3-coder-next":    {Context: 262_144, Output: 32_768},
@@ -96,6 +97,13 @@ func lookupCloudModelLimit(name string) (cloudModelLimit, bool) {
 		}
 	}
 	return cloudModelLimit{}, false
+}
+
+// LookupCloudModelLimitForProxy is the exported alias of lookupCloudModelLimit,
+// so packages outside cmd/launch (e.g. server's cloud passthrough) can read
+// the per-model context/output limits without reaching into unexported state.
+func LookupCloudModelLimitForProxy(name string) (cloudModelLimit, bool) {
+	return lookupCloudModelLimit(name)
 }
 
 func setDynamicCloudModelLimits(limits map[string]cloudModelLimit) {

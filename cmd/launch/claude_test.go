@@ -389,6 +389,19 @@ func TestClaudeModelEnvVars(t *testing.T) {
 		}
 	})
 
+	t.Run("sets auto compact window for minimax-m3:cloud", func(t *testing.T) {
+		// PATCH 2026-07-13: minimax-m3:cloud is the active worker model
+		// (verified 524288 context via /api/show). Without this entry,
+		// lookupCloudModelLimit returns (zero, false) and Claude-Code
+		// falls back to the default auto-compact window, which doesn't
+		// kick in early enough for multimodal sessions — leading to
+		// "400 failed to read request body" from Ollama-Cloud.
+		got := envMap(c.modelEnvVars("minimax-m3:cloud"))
+		if got["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] != "524288" {
+			t.Errorf("AUTO_COMPACT_WINDOW = %q, want 524288", got["CLAUDE_CODE_AUTO_COMPACT_WINDOW"])
+		}
+	})
+
 	t.Run("does not set auto compact window for unknown cloud models", func(t *testing.T) {
 		got := envMap(c.modelEnvVars("unknown-model:cloud"))
 		if got["CLAUDE_CODE_AUTO_COMPACT_WINDOW"] != "" {
